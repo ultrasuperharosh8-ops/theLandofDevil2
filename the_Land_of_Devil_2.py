@@ -118,7 +118,7 @@ while True:
     #blitting
     
     screen.blit(the_level, levelrect.topleft)
-    screen.blit(level_layout, levelrect.topleft)
+    #screen.blit(level_layout, levelrect.topleft)
     if player_status == True:
         screen.blit(mah_scaled_picture, shape.topleft)
     elif player_status == False:
@@ -192,7 +192,7 @@ while True:
         levelrect.move_ip(0, -2)
     #event tracker
     for event in pygame.event.get():
-        #print(event)
+        print(event)
         if event.type == pygame.QUIT:
             quit()
         

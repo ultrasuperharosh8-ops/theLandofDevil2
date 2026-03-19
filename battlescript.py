@@ -20,8 +20,12 @@ class Entity:
             return self._damage * (3 + dice) / 6
         else:
             return False
+    def potential_attack(self, dice):
+        return self._damage * (3 + dice) / 6
     def take_damage(self, damage):
         self._health = int(self._health - damage)
+        if self._health < 0:
+            self._health = 0
     def rest(self, val):
         self._stamina += val
         if self._stamina > self._maxStamina:
@@ -105,7 +109,7 @@ while True:
         print("+1 from maneuver bonus")
         maneuver_bonus = False
     time.sleep(0.1)
-    print("1 - deal ", player.attack(dice), " damage to enemy")
+    print("1 - deal ", player.potential_attack(dice), " damage to enemy")
     time.sleep(0.1)
     print("2 - heal ", player.potential_heal(dice), " HP")
     time.sleep(0.1)
@@ -138,6 +142,12 @@ while True:
         print("You've escaped combat")
         exit(2)
     time.sleep(0.5)
+    if player.check_if_dead() or enemy.check_if_dead():
+        if enemy.check_if_dead():
+            winner = "player"
+        elif player.check_if_dead():
+            winner = "enemy"
+        break
     print("Enemy turn!")
     time.sleep(3)
     dice = random.randint(0, 6)
@@ -152,7 +162,7 @@ while True:
         enemy.rest(5)
     player_hp_bar = player.hp_bar()
     enemy_hp_bar = enemy.hp_bar()
-    print(username, ": ", player.show_hp(), "/", file_content[1], " ", player_hp_bar, "HP, ", player.show_stamina(), "/10 stamina", enemy.attack(dice), " damage taken")
+    print(username, ": ", player.show_hp(), "/", file_content[1], " ", player_hp_bar, "HP, ", player.show_stamina(), "/10 stamina", enemy.potential_attack(dice), " damage taken")
     print("Foe: ", enemy.show_hp(), "/", enemy.show_max_hp(), " ", enemy_hp_bar, "HP, ", enemy.show_stamina(), "/10 stamina")
     if player.check_if_dead() or enemy.check_if_dead():
         if enemy.check_if_dead():
@@ -167,9 +177,9 @@ if winner == "player":
     time.sleep(0.5)
     print(enemy.show_dmg(), " gold")
     time.sleep(0.5)
-    print(enemy.show_hp(), " XP")
+    print(enemy.show_max_hp(), " XP")
     gold = int(file_content[2]) + enemy.show_dmg()
-    xp = int(file_content[3]) + 10
+    xp = int(file_content[3]) + enemy.show_max_hp()
     with open(username + ".txt", "w", encoding="UTF-8") as save_data:
         save_data.write(file_content[0] + " " + file_content[1] + " " + str(gold) + " " + str(xp))
     exit(0)
