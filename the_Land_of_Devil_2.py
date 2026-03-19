@@ -192,7 +192,7 @@ while True:
         levelrect.move_ip(0, -2)
     #event tracker
     for event in pygame.event.get():
-        print(event)
+        #print(event)
         if event.type == pygame.QUIT:
             quit()
         
