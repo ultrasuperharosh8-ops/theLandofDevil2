@@ -1,0 +1,201 @@
+from tracemalloc import start
+import pygame
+import random
+import sys
+import os
+import subprocess
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
+#screen pos = world pos + map pos
+import pygame.image
+#starting menu
+def start_menu():
+    print("the Land of Devil 2")
+    print("1 - new game")
+    print("2 - load game")
+    print("3 - quit")
+    a = input()
+    if a == "1":
+        print("Enter username")
+        username = input()
+        with open(username + ".txt", "w", encoding="UTF-8") as new_game:
+            new_game.write("10 100 0 0")
+            new_game.close()
+        return username
+    if a == "2":
+        print("Enter username")
+        username = input()
+        return username
+    if a == "3":
+        exit()
+        return 0 
+username = start_menu()
+#graphical part
+pygame.init()
+def is_collision(rect, layout, layoutrect):
+    WALL_COLOR = (1, 0, 2, 255)
+    for x in range(rect.left, rect.right, 3):
+        for y in [rect.top, rect.bottom - 1]:
+            if layout.get_at((x - levelrect.left, y - levelrect.top)) == WALL_COLOR:
+                return True
+
+    for y in range(rect.top, rect.bottom, 3):
+        for x in [rect.left, rect.right - 1]:
+            if layout.get_at((x - levelrect.left, y - levelrect.top)) == WALL_COLOR:
+                return True
+
+    return False
+
+def is_collision_for_ai(rect, layout, layoutrect):
+    WALL_COLOR = (1, 0, 2, 255)
+    for x in range(rect.left, rect.right, 3):
+        for y in [rect.top, rect.bottom - 1]:
+            pos = (x, y)
+            if 0 <= pos[0] < layout.get_width() and 0 <= pos[1] < layout.get_height():
+                if layout.get_at(pos) == WALL_COLOR:
+                    return True
+    for y in range(rect.top, rect.bottom, 3):
+        for x in [rect.left, rect.right - 1]:
+            pos = (x, y)
+            if 0 <= pos[0] < layout.get_width() and 0 <= pos[1] < layout.get_height():
+                if layout.get_at(pos) == WALL_COLOR:
+                    return True
+    return False
+SCREEN_WIDTH = 1366
+SCREEN_HEIGHT = 768
+MAX_FPS = 144
+screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+shape = pygame.Rect(1000, 1000, 200, 200)
+levelrect = pygame.Rect(0, 0, 1, 1)
+number_of_enemies =10
+ai_rects = []
+for i in range(number_of_enemies):
+    #coordinates are determined only for 10 enemies, if there will be more enemies, their location is randomised
+    ai_rects.append(pygame.Rect((random.randint(0, 3000), random.randint(0, 4000), 150, 150)))
+if number_of_enemies == 10:
+    ai_rects[0].topleft = (1182, 412)
+    ai_rects[1].topleft = (2464, 986)
+    ai_rects[2].topleft = (1348, 1078)
+    ai_rects[3].topleft = (112, 1984)
+    ai_rects[4].topleft = (618, 2738)
+    ai_rects[5].topleft = (1230, 1620)
+    ai_rects[6].topleft = (1864, 2440)
+    ai_rects[7].topleft = (2360, 2912)
+    ai_rects[8].topleft = (1186, 3458)
+    ai_rects[9].topleft = (2208, 3452)
+my_map = pygame.Rect(0, 0, 1, 1)
+pygame.display.set_caption("Land of Devil 2")
+total_frames = 0
+clock = pygame.time.Clock() 
+dead_enemy_png = pygame.transform.scale(pygame.image.load("dead_enemy.png").convert_alpha(), (150, 150))
+enemy_png = pygame.transform.scale(pygame.image.load("peter_griffin.png").convert_alpha(), (150, 150))
+the_level = pygame.transform.scale(pygame.image.load("level1.jpg"), (3000, 4000))
+level_layout = pygame.transform.scale(pygame.image.load("layout1.png").convert_alpha(), (3000, 4000))
+dead_player_png = pygame.transform.scale(pygame.image.load("dead_player.png").convert_alpha(), (200, 200))
+mah_picture = pygame.image.load("meow.png").convert_alpha()
+mah_scaled_picture = pygame.transform.scale(mah_picture, (200, 200))
+direction_x = []
+direction_y = []
+#enemies
+for x in range(number_of_enemies):
+    direction_x.append(0)
+    direction_y.append(0)
+variants = [-1, 0, 1]
+for x in range(number_of_enemies):
+    direction_x[x] = random.choice(variants)
+    direction_y[x] = random.choice(variants)
+enemies_status = []
+for x in range(number_of_enemies):
+    enemies_status.append(True)
+player_status = True
+while True:
+    #basic shit
+    old_pos = shape.topleft
+    total_frames += 1
+    screen.fill((0, 0, 255))
+    key = pygame.key.get_pressed()
+    #if total_frames % (MAX_FPS/2) == 0:
+        #print("X: ", shape.left - levelrect.left, "Y: ", shape.top - levelrect.top)
+    #blitting
+    
+    screen.blit(the_level, levelrect.topleft)
+    screen.blit(level_layout, levelrect.topleft)
+    if player_status == True:
+        screen.blit(mah_scaled_picture, shape.topleft)
+    elif player_status == False:
+        screen.blit(dead_player_png, shape.topleft)
+    
+    for i in range(number_of_enemies):
+        if enemies_status[i] == True:
+            screen.blit(enemy_png, (ai_rects[i].x + levelrect.x, ai_rects[i].y + levelrect.y))
+        else:
+            screen.blit(dead_enemy_png, (ai_rects[i].x + levelrect.x, ai_rects[i].y + levelrect.y))
+    #moving player shape
+    if key[pygame.K_a] == True and player_status == True:
+        shape.move_ip(-2, 0)
+    if key[pygame.K_d] == True and player_status == True:
+        
+        shape.move_ip(2, 0)
+    if key[pygame.K_w] == True and player_status == True:
+        
+        shape.move_ip(0, -2)
+    if key[pygame.K_s] == True and player_status == True:
+        
+        shape.move_ip(0, 2)
+    if is_collision(shape, level_layout, levelrect):
+        shape.topleft = old_pos
+    if key[pygame.K_q] == True:
+        quit()
+    if key[pygame.K_e] == True:
+        subprocess.run([sys.executable, "shop.py"])
+    #ai moving randomly
+    if total_frames % (MAX_FPS * 2) == 0:
+        for i in range(number_of_enemies):
+            direction_x[i] = random.choice(variants)
+            direction_y[i] = random.choice(variants)
+    for i in range(number_of_enemies):
+        if enemies_status[i] == True:
+            old_pos_ai = ai_rects[i].topleft
+            ai_rects[i].move_ip(direction_x[i], direction_y[i])
+            if is_collision_for_ai(ai_rects[i], level_layout, levelrect):
+                ai_rects[i].topleft = old_pos_ai
+    #enganing battle
+    for i in range(number_of_enemies):
+        temp_ai_rect = ai_rects[i].copy()
+        temp_ai_rect.x += levelrect.x
+        temp_ai_rect.y += levelrect.y
+        if shape.colliderect(temp_ai_rect) and player_status == True and enemies_status[i] == True:
+            print("Battle engaged")
+            with open("temp.txt", "w") as temp:
+                temp.write(username)
+                temp.close()
+            battle_result = subprocess.run([sys.executable, "battlescript.py"])
+            if battle_result.returncode == 0:
+                enemies_status[i] = False
+            elif battle_result.returncode == 1:
+                player_status = False
+            elif battle_result.returncode == 2:
+                temp_ai_rect.topleft = (temp_ai_rect.left + 50, temp_ai_rect.top + 50)
+                ai_rects[i].topleft = (ai_rects[i].left + 50, ai_rects[i].top + 50)
+            
+    #not letting shapes escape
+    if shape.centerx < 350:     
+        shape.centerx = 350
+        levelrect.move_ip(2, 0)
+    if shape.centerx > SCREEN_WIDTH - 350:
+        shape.centerx = SCREEN_WIDTH - 350
+        levelrect.move_ip(-2, 0)
+    if shape.centery < 300:
+        shape.centery = 300
+        levelrect.move_ip(0, 2)
+    if shape.centery > SCREEN_HEIGHT - 300:
+        shape.centery = SCREEN_HEIGHT - 300
+        levelrect.move_ip(0, -2)
+    #event tracker
+    for event in pygame.event.get():
+        #print(event)
+        if event.type == pygame.QUIT:
+            quit()
+        
+    pygame.display.update()
+    clock.tick(MAX_FPS) 
+        
