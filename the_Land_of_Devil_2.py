@@ -1,4 +1,5 @@
-from tracemalloc import start
+#the code looks awful and spaghetti-like
+#if you are watching this, i'm sorry
 import pygame
 import random
 import sys
@@ -60,6 +61,12 @@ def is_collision_for_ai(rect, layout, layoutrect):
                 if layout.get_at(pos) == WALL_COLOR:
                     return True
     return False
+def character_moving_animation(entity, max_fps, total_frames, animation_frame1, animation_frame2):
+    if total_frames % max_fps < max_fps/2:
+        entity = animation_frame1
+    if total_frames % max_fps >= max_fps/2:
+        entity = animation_frame2
+    return entity
 SCREEN_WIDTH = 1366
 SCREEN_HEIGHT = 768
 MAX_FPS = 144
@@ -91,7 +98,24 @@ enemy_png = pygame.transform.scale(pygame.image.load("peter_griffin.png").conver
 the_level = pygame.transform.scale(pygame.image.load("level1.jpg"), (3000, 4000))
 level_layout = pygame.transform.scale(pygame.image.load("layout1.png").convert_alpha(), (3000, 4000))
 dead_player_png = pygame.transform.scale(pygame.image.load("dead_player.png").convert_alpha(), (200, 200))
-mah_picture = pygame.image.load("meow.png").convert_alpha()
+mah_picture = pygame.image.load("player-forward-idle.png").convert_alpha()
+player_idle= []
+player_move_forward_png = [0, 0]
+player_move_forward_png[0] = pygame.transform.scale(pygame.image.load("player-forward1.png").convert_alpha(), (200, 200))
+player_move_forward_png[1] = pygame.transform.scale(pygame.image.load("player-forward2.png").convert_alpha(), (200, 200))
+player_idle.append(pygame.transform.scale(pygame.image.load("player-forward-idle.png").convert_alpha(), (200, 200)))
+player_move_right_png = [0, 0]
+player_move_right_png[0] = pygame.transform.scale(pygame.image.load("player-right1.png").convert_alpha(), (200, 200))
+player_move_right_png[1] = pygame.transform.scale(pygame.image.load("player-right2.png").convert_alpha(), (200, 200))
+player_idle.append(pygame.transform.scale(pygame.image.load("player-right-idle.png").convert_alpha(), (200, 200)))
+player_move_left_png = [0, 0]
+player_move_left_png[0] = pygame.transform.scale(pygame.image.load("player-left1.png").convert_alpha(), (200, 200))
+player_move_left_png[1] = pygame.transform.scale(pygame.image.load("player-left2.png").convert_alpha(), (200, 200))
+player_idle.append(pygame.transform.scale(pygame.image.load("player-left-idle.png").convert_alpha(), (200, 200)))
+player_move_back_png = [0, 0]
+player_move_back_png[0] = pygame.transform.scale(pygame.image.load("player-back1.png").convert_alpha(), (200, 200))
+player_move_back_png[1] = pygame.transform.scale(pygame.image.load("player-back2.png").convert_alpha(), (200, 200))
+player_idle.append(pygame.transform.scale(pygame.image.load("player-back-idle.png").convert_alpha(), (200, 200)))
 mah_scaled_picture = pygame.transform.scale(mah_picture, (200, 200))
 direction_x = []
 direction_y = []
@@ -106,7 +130,9 @@ for x in range(number_of_enemies):
 enemies_status = []
 for x in range(number_of_enemies):
     enemies_status.append(True)
-player_status = True
+player_status = "Idle"
+directions = ["forward", "right", "left", "back"]
+last_player_movement = 0
 while True:
     #basic shit
     old_pos = shape.topleft
@@ -119,10 +145,26 @@ while True:
     
     screen.blit(the_level, levelrect.topleft)
     #screen.blit(level_layout, levelrect.topleft)
-    if player_status == True:
-        screen.blit(mah_scaled_picture, shape.topleft)
-    elif player_status == False:
+    if player_status == "Idle":
+        screen.blit(player_idle[last_player_movement], shape.topleft)
+    elif player_status == "Dead":
         screen.blit(dead_player_png, shape.topleft)
+    elif player_status == "Moving forward 1":
+        screen.blit(player_move_forward_png[0], shape.topleft)
+    elif player_status == "Moving forward 2":
+        screen.blit(player_move_forward_png[1], shape.topleft)
+    elif player_status == "Moving right 1":
+        screen.blit(player_move_right_png[0], shape.topleft)
+    elif player_status == "Moving right 2":
+        screen.blit(player_move_right_png[1], shape.topleft)
+    elif player_status == "Moving left 1":
+        screen.blit(player_move_left_png[0], shape.topleft)
+    elif player_status == "Moving left 2":
+        screen.blit(player_move_left_png[1], shape.topleft)
+    elif player_status == "Moving backwards 1":
+        screen.blit(player_move_back_png[0], shape.topleft)
+    elif player_status == "Moving backwards 2":
+        screen.blit(player_move_back_png[1], shape.topleft)
     
     for i in range(number_of_enemies):
         if enemies_status[i] == True:
@@ -130,23 +172,32 @@ while True:
         else:
             screen.blit(dead_enemy_png, (ai_rects[i].x + levelrect.x, ai_rects[i].y + levelrect.y))
     #moving player shape
-    if key[pygame.K_a] == True and player_status == True:
+    if key[pygame.K_a] == True and player_status != "Dead":
+        player_status = character_moving_animation(player_status, MAX_FPS, total_frames, "Moving left 1", "Moving left 2")
+        last_player_movement = 2
         shape.move_ip(-2, 0)
-    if key[pygame.K_d] == True and player_status == True:
-        
+    if key[pygame.K_d] == True and player_status != "Dead":
+        player_status = character_moving_animation(player_status, MAX_FPS, total_frames, "Moving right 1", "Moving right 2")
+        last_player_movement = 1
         shape.move_ip(2, 0)
-    if key[pygame.K_w] == True and player_status == True:
-        
+    if key[pygame.K_w] == True and player_status != "Dead":
+        player_status = character_moving_animation(player_status, MAX_FPS, total_frames, "Moving backwards 1", "Moving backwards 2")
+        last_player_movement = 3
         shape.move_ip(0, -2)
-    if key[pygame.K_s] == True and player_status == True:
-        
+    if key[pygame.K_s] == True and player_status != "Dead":
+        player_status = character_moving_animation(player_status, MAX_FPS, total_frames, "Moving forward 1", "Moving forward 2")
+        last_player_movement = 0
         shape.move_ip(0, 2)
+    if key[pygame.K_w] == False and player_status != "Dead" and key[pygame.K_a] == False and key[pygame.K_s] == False and key[pygame.K_d] == False:
+        player_status = "Idle"
+        
     if is_collision(shape, level_layout, levelrect):
         shape.topleft = old_pos
     if key[pygame.K_q] == True:
         quit()
     if key[pygame.K_e] == True:
         subprocess.run([sys.executable, "shop.py"])
+
     #ai moving randomly
     if total_frames % (MAX_FPS * 2) == 0:
         for i in range(number_of_enemies):
@@ -163,7 +214,7 @@ while True:
         temp_ai_rect = ai_rects[i].copy()
         temp_ai_rect.x += levelrect.x
         temp_ai_rect.y += levelrect.y
-        if shape.colliderect(temp_ai_rect) and player_status == True and enemies_status[i] == True:
+        if shape.colliderect(temp_ai_rect) and player_status != "Dead" and enemies_status[i] == True:
             print("Battle engaged")
             with open("temp.txt", "w") as temp:
                 temp.write(username)
@@ -172,7 +223,7 @@ while True:
             if battle_result.returncode == 0:
                 enemies_status[i] = False
             elif battle_result.returncode == 1:
-                player_status = False
+                player_status = "Dead"
             elif battle_result.returncode == 2:
                 temp_ai_rect.topleft = (temp_ai_rect.left + 50, temp_ai_rect.top + 50)
                 ai_rects[i].topleft = (ai_rects[i].left + 50, ai_rects[i].top + 50)
@@ -195,7 +246,6 @@ while True:
         #print(event)
         if event.type == pygame.QUIT:
             quit()
-        
     pygame.display.update()
     clock.tick(MAX_FPS) 
         
